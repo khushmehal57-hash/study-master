@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Study Master — your personal study planner and learning library.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>Study Master</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Study Master home"><span class="brand-mark">S</span><span>Study Master<small>PERSONAL LEARNING SPACE</small></span></a>
+      <nav id="sideNav" class="side-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-page="home"><span>⌂</span> Dashboard</button>
+        <button class="nav-item" data-page="lectures"><span>▶</span> Lectures</button>
+        <button class="nav-item" data-page="timetable"><span>▦</span> Timetable</button>
+        <button class="nav-item" data-page="notes"><span>▤</span> Notes & PDFs</button>
+        <button class="nav-item" data-page="tests"><span>✓</span> Tests & Revision</button>
+        <button class="nav-item" data-page="progress"><span>◷</span> Progress</button>
+        <button class="nav-item" data-page="settings"><span>⚙</span> Settings</button>
+      </nav>
+      <div class="sidebar-bottom"><span class="online-dot"></span> Offline-ready foundation</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow" id="todayLabel">YOUR STUDY SPACE</p><h1 id="pageTitle">Dashboard</h1></div>
+        <div class="top-actions">
+          <button id="themeToggle" class="icon-btn" aria-label="Toggle colour theme" title="Toggle theme">☼</button>
+          <button id="installBtn" class="install-btn" hidden>Install app</button>
+        </div>
+      </header>
+
+      <section id="page-home" class="page active">
+        <div class="welcome-card">
+          <div><p class="eyebrow light">MAKE TODAY COUNT</p><h2>Small progress.<br>Big results.</h2><p>Your personal space to plan, learn and stay consistent.</p></div>
+          <div class="welcome-orb">✦</div>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">OVERVIEW</p><h2>Your study at a glance</h2></div></div>
+        <div class="stats-grid">
+          <article class="stat-card"><span class="stat-icon">◷</span><p>Study sessions</p><strong id="sessionCount">0</strong><small>Planned in timetable</small></article>
+          <article class="stat-card"><span class="stat-icon">✓</span><p>Tasks completed</p><strong id="doneCount">0</strong><small id="taskTotal">0 total tasks</small></article>
+          <article class="stat-card"><span class="stat-icon">▶</span><p>Saved lectures</p><strong id="lectureCount">0</strong><small>YouTube links + local videos</small></article>
+          <article class="stat-card"><span class="stat-icon">✎</span><p>Study notes</p><strong id="noteCount">0</strong><small>Notes saved on this device</small></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel"><div class="panel-head"><div><p class="eyebrow">TODAY</p><h3>My study checklist</h3></div><button class="text-btn" data-go="timetable">Open planner →</button></div>
+            <form id="taskForm" class="inline-form"><input id="taskInput" placeholder="Add a study task…" maxlength="100" required><button class="primary-btn" type="submit">Add</button></form>
+            <ul id="taskList" class="task-list"></ul>
+          </article>
+          <article class="panel focus-panel"><p class="eyebrow">FOCUS CORNER</p><h3>One session at a time.</h3><p>Use a simple focus sprint to begin. A full Pomodoro timer is planned for a later phase.</p><button class="primary-btn" data-go="timetable">Plan a session</button><div class="focus-decoration">25<span>MIN</span></div></article>
+        </div>
+        <p class="privacy-note">Your phase-one data is stored locally in this browser on this device. It is not synced to the cloud.</p>
+      </section>
+
+      <section id="page-lectures" class="page">
+        <div class="page-intro"><p>Keep your course links and personal video files organised by subject.</p></div>
+        <div class="video-tabs"><button class="video-tab active" data-vtab="youtube">YouTube playlists</button><button class="video-tab" data-vtab="offline">My offline videos</button></div>
+        <div id="youtubePanel" class="video-panel active">
+          <div class="panel">
+            <div class="panel-head"><div><p class="eyebrow">YOUTUBE LIBRARY</p><h3>Add a video or playlist</h3></div><span class="pill">Online playback</span></div>
+            <form id="lectureForm" class="stack-form">
+              <label>Lecture or playlist title<input id="lectureTitle" required maxlength="100" placeholder="e.g. Algebra — Complete Playlist"></label>
+              <label>YouTube video or playlist URL<input id="lectureUrl" type="url" required placeholder="https://www.youtube.com/playlist?list=…"></label>
+              <label>Subject<input id="lectureSubject" maxlength="60" placeholder="e.g. Mathematics"></label>
+              <button class="primary-btn" type="submit">Add to YouTube library</button>
+            </form>
+            <p class="helper">Playback uses the official YouTube embedded player. Advertisements and Premium benefits are controlled by YouTube and your account. Study Master does not remove ads or extract YouTube streams.</p>
+          </div>
+          <div class="panel"><div class="panel-head"><h3>My YouTube courses</h3></div><div id="lectureList" class="item-list empty-state">No playlists saved yet.</div></div>
+          <div class="panel" id="youtubePlayerPanel" hidden><div class="panel-head"><h3 id="youtubeNowTitle">Now playing</h3><button class="small-btn" id="closeYoutube">Close player</button></div><div class="youtube-frame"><iframe id="youtubeFrame" title="YouTube player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><p class="helper">YouTube controls playback, availability, ads and account features.</p></div>
+        </div>
+        <div id="offlinePanel" class="video-panel">
+          <div class="panel">
+            <div class="panel-head"><div><p class="eyebrow">DEVICE VIDEO LIBRARY</p><h3>Import your own videos</h3></div><span class="pill good-pill">Offline capable</span></div>
+            <label class="upload-zone" for="localVideoFiles"><span class="upload-symbol">＋</span><b>Choose video files</b><small>MP4, WebM and other browser-supported formats · Stored on this device</small></label>
+            <input id="localVideoFiles" type="file" accept="video/*" multiple hidden>
+            <p class="helper">Only import videos you own or are authorised to store. Files are copied into this browser's local storage; large files may exceed available device storage. Keep your original files as a backup.</p>
+            <div class="storage-line"><span id="storageUsage">Checking device storage…</span><button class="text-btn" id="requestStorage">Protect storage</button></div>
+          </div>
+          <div class="panel"><div class="panel-head"><h3>My downloaded videos</h3><span class="muted-count" id="offlineCount">0 videos</span></div><div id="offlineList" class="item-list empty-state">No personal videos imported yet.</div></div>
+          <div class="panel" id="localPlayerPanel" hidden><div class="panel-head"><h3 id="localNowTitle">Now playing</h3><button class="small-btn" id="closeLocal">Close player</button></div><video id="localVideoPlayer" class="local-player" controls playsinline preload="metadata"></video><div class="player-controls"><label>Playback speed<select id="playbackSpeed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><span class="helper" id="resumeLabel">Playback position is saved on this device.</span></div></div>
+        </div>
+      </section>
+
+      <section id="page-timetable" class="page">
+        <div class="page-intro"><p>Build a practical routine and keep your next study session visible.</p></div>
+        <div class="panel goals-panel"><div class="panel-head"><div><p class="eyebrow">DAILY TARGET</p><h3>Set your study goals</h3></div><span class="pill" id="goalDateLabel">Today</span></div>
+          <form id="goalForm" class="goal-form"><label>Study minutes per day<input id="dailyMinutesGoal" type="number" min="15" max="1440" step="5" value="120" required></label><label>Tasks per day<input id="dailyTasksGoal" type="number" min="1" max="30" value="3" required></label><button class="primary-btn" type="submit">Save daily goals</button></form>
+          <div class="goal-progress-grid"><div><div class="goal-line"><span>Completed study time</span><b id="todayMinutesText">0 / 120 min</b></div><div class="progress-track"><span id="todayMinutesBar"></span></div></div><div><div class="goal-line"><span>Completed tasks</span><b id="todayTasksText">0 / 3</b></div><div class="progress-track"><span id="todayTasksBar"></span></div></div></div>
+          <p class="helper">Study time counts sessions you mark as completed. Task progress counts tasks checked today.</p>
+        </div>
+        <div class="panel"><div class="panel-head"><div><p class="eyebrow">STUDY CALENDAR</p><h3 id="calendarTitle">Monthly overview</h3></div><div class="calendar-controls"><button class="small-btn" id="calendarPrev" type="button" aria-label="Previous month">‹</button><button class="small-btn" id="calendarToday" type="button">Today</button><button class="small-btn" id="calendarNext" type="button" aria-label="Next month">›</button></div></div><div class="calendar-grid" id="studyCalendar"></div><p class="helper">Dots indicate days with planned sessions. Select a date to filter the session list.</p></div>
+        <div class="panel">
+          <div class="panel-head"><div><p class="eyebrow">STUDY PLANNER</p><h3>Add a study session</h3></div></div>
+          <form id="sessionForm" class="form-grid">
+            <label>Subject / activity<input id="sessionSubject" required maxlength="80" placeholder="e.g. English grammar"></label>
+            <label>Date<input id="sessionDate" type="date" required></label>
+            <label>Start time<input id="sessionTime" type="time" required></label>
+            <label>Duration<select id="sessionDuration"><option value="25">25 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option></select></label>
+            <button class="primary-btn full" type="submit">Add to timetable</button>
+          </form>
+        </div>
+        <div class="panel"><div class="panel-head"><h3 id="sessionListTitle">Upcoming sessions</h3><button class="text-btn" id="clearCalendarFilter" type="button" hidden>Show all sessions</button></div><div id="sessionList" class="item-list empty-state">No sessions planned yet.</div></div>
+      </section>
+
+      <section id="page-notes" class="page">
+        <div class="page-intro"><p>Keep your own notes and PDF study material together. Files stay on this device.</p></div>
+        <div class="panel"><div class="panel-head"><h3>Create a quick note</h3></div>
+          <form id="noteForm" class="stack-form"><label>Note title<input id="noteTitle" required maxlength="100" placeholder="e.g. Important formulas"></label><label>Note<textarea id="noteBody" rows="5" required placeholder="Write your notes here…"></textarea></label><button class="primary-btn">Save note</button></form>
+        </div>
+        <div class="panel"><div class="panel-head"><h3>PDF library</h3><span class="muted-count" id="pdfCount">0 PDFs</span></div>
+          <label class="upload-zone" for="pdfFiles"><span class="upload-symbol">▤</span><b>Import PDF files</b><small>Choose PDFs from your phone. They are stored locally in this browser.</small></label>
+          <input id="pdfFiles" type="file" accept="application/pdf,.pdf" multiple hidden>
+          <div id="pdfList" class="item-list empty-state" style="margin-top:14px">No PDFs imported yet.</div>
+          <p class="privacy-note">PDFs are not uploaded to a server. Keep a separate copy of important files because clearing browser data can remove local files.</p>
+        </div>
+        <div class="panel"><div class="panel-head"><h3>Saved notes</h3></div><div id="noteList" class="item-list empty-state">No notes saved yet.</div></div>
+      </section>
+
+      <section id="page-tests" class="page">
+        <div class="page-intro"><p>Create MCQ practice tests, review mistakes and organise topics for revision.</p></div>
+        <div class="panel focus-timer"><p class="eyebrow">FOCUS TIMER</p><h3>Study with focus</h3><p class="helper">Choose a session length, start the timer, and take a short break when you finish.</p><div class="timer-display" id="timerDisplay">25:00</div><div class="timer-controls"><select id="timerMinutes" aria-label="Focus duration"><option value="15">15 minutes</option><option value="25" selected>25 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select><button class="primary-btn" id="timerStart">Start</button><button class="small-btn" id="timerReset">Reset</button></div><p class="helper" id="timerStatus" aria-live="polite">Ready when you are.</p></div>
+        <div class="panel"><p class="eyebrow">PRACTICE TEST BUILDER</p><h3>Create your own MCQ question bank</h3><p class="helper">Add questions with four options. Your question bank and results stay on this device.</p>
+          <form id="mcqForm" class="stack-form mcq-form">
+            <label>Question<input id="mcqQuestion" required maxlength="500" placeholder="Enter your question"></label>
+            <div class="form-grid"><label>Option A<input id="mcqA" required maxlength="200"></label><label>Option B<input id="mcqB" required maxlength="200"></label><label>Option C<input id="mcqC" required maxlength="200"></label><label>Option D<input id="mcqD" required maxlength="200"></label></div>
+            <label>Correct answer<select id="mcqCorrect"><option value="0">Option A</option><option value="1">Option B</option><option value="2">Option C</option><option value="3">Option D</option></select></label>
+            <label>Explanation (optional)<textarea id="mcqExplanation" rows="2" maxlength="700" placeholder="Why is this the correct answer?"></textarea></label>
+            <button class="primary-btn" type="submit">Save question</button>
+          </form>
+        </div>
+        <div class="panel"><div class="panel-head"><div><p class="eyebrow">YOUR QUESTION BANK</p><h3>Saved MCQs</h3></div><span class="pill" id="mcqCount">0 questions</span></div><div id="mcqList" class="item-list empty-state">No questions yet. Add your first MCQ above.</div><button class="primary-btn" id="startTest" type="button" disabled>Start practice test</button><p class="helper">A test uses all questions currently saved in your bank. You can add or delete questions at any time.</p></div>
+        <div class="panel" id="testRunner" hidden><div class="panel-head"><div><p class="eyebrow">PRACTICE MODE</p><h3 id="testProgress">Question 1</h3></div><span class="pill" id="testCounter">1 / 1</span></div><div id="testQuestionArea"></div><div class="timer-controls"><button class="small-btn" id="testPrev" type="button">Previous</button><button class="primary-btn" id="testNext" type="button">Next</button><button class="primary-btn" id="submitTest" type="button" hidden>Submit test</button></div></div>
+        <div class="panel" id="testResult" hidden><p class="eyebrow">TEST RESULT</p><h3 id="resultHeadline">Test complete</h3><div class="stats-grid result-stats"><article class="stat-card"><p>Score</p><strong id="resultScore">0%</strong></article><article class="stat-card"><p>Correct</p><strong id="resultCorrect">0</strong></article><article class="stat-card"><p>Incorrect</p><strong id="resultWrong">0</strong></article><article class="stat-card"><p>Unanswered</p><strong id="resultBlank">0</strong></article></div><div id="answerReview" class="answer-review"></div><button class="primary-btn" id="newTest" type="button">Try again</button></div>
+        <div class="panel"><p class="eyebrow">INCORRECT-ANSWER NOTEBOOK</p><h3>Questions to practise again</h3><p class="helper">Questions answered incorrectly are collected here automatically.</p><div id="incorrectList" class="item-list empty-state">No incorrect answers saved yet.</div></div>
+        <div class="panel"><p class="eyebrow">TEST HISTORY</p><h3>Previous attempts</h3><div id="testHistory" class="item-list empty-state">No tests completed yet.</div></div>
+        <div class="panel"><p class="eyebrow">REVISION LIST</p><h3>Topics to revise</h3><form id="revisionForm" class="inline-form"><input id="revisionInput" required maxlength="100" placeholder="Add a topic to revise…"><button class="primary-btn">Add</button></form><ul id="revisionList" class="task-list"></ul></div>
+      </section>
+
+      <section id="page-progress" class="page">
+        <div class="page-intro"><p>A simple view of the work you have organised in Study Master.</p></div>
+        <div class="stats-grid">
+          <article class="stat-card"><p>Planned sessions</p><strong id="progressSessions">0</strong></article>
+          <article class="stat-card"><p>Completed tasks</p><strong id="progressDone">0</strong></article>
+          <article class="stat-card"><p>Saved lectures</p><strong id="progressLectures">0</strong></article>
+          <article class="stat-card"><p>Saved notes</p><strong id="progressNotes">0</strong></article>
+          <article class="stat-card"><p>Tests completed</p><strong id="progressTests">0</strong></article>
+          <article class="stat-card"><p>Average test score</p><strong id="progressAverage">—</strong></article>
+        </div>
+        <div class="panel"><p class="eyebrow">DETAILED ANALYTICS</p><h3>Your study performance</h3><div class="stats-grid analytics-grid"><article class="stat-card"><p>Best test score</p><strong id="analyticsBest">—</strong></article><article class="stat-card"><p>Latest test score</p><strong id="analyticsLatest">—</strong></article><article class="stat-card"><p>Study time planned</p><strong id="analyticsHours">0 h</strong></article><article class="stat-card"><p>Task completion</p><strong id="analyticsCompletion">0%</strong></article><article class="stat-card"><p>Questions in bank</p><strong id="analyticsQuestions">0</strong></article><article class="stat-card"><p>Needs revision</p><strong id="analyticsIncorrect">0</strong></article><article class="stat-card"><p>This week completed</p><strong id="weeklyMinutes">0 min</strong></article><article class="stat-card"><p>This month completed</p><strong id="monthlyMinutes">0 min</strong></article></div><p class="helper" id="analyticsTip">Complete a few tasks and practice tests to build your progress picture.</p></div>
+        <div class="panel"><p class="eyebrow">BACKUP & RESTORE</p><h3>Protect your study data</h3><p class="helper">Create a backup file you can keep on your phone or move to another device. You can include your imported PDFs and personal offline videos too; large media files make backups much bigger.</p><div class="backup-options"><label class="check-row"><input id="backupMedia" type="checkbox"><span>Include PDFs and personal offline videos</span></label><button class="primary-btn" id="exportBackup" type="button">Create backup file</button><label class="upload-zone backup-import" for="importBackup"><b>Restore from a backup file</b><small>Choose a Study Master JSON backup. Restoring replaces current Study Master data.</small></label><input id="importBackup" type="file" accept="application/json,.json" hidden><p class="privacy-note" id="backupStatus" aria-live="polite">Backups are processed on this device and are not uploaded.</p></div></div>
+      </section>
+      <section id="page-settings" class="page">
+        <div class="page-intro"><p>Adjust how Study Master looks and how it reminds you to study.</p></div>
+        <div class="panel"><p class="eyebrow">APPEARANCE</p><h3>App theme</h3><label class="settings-field">Colour theme<select id="settingsTheme"><option value="dark">Dark</option><option value="light">Light</option></select></label></div>
+        <div class="panel"><p class="eyebrow">STUDY REMINDERS</p><h3>Daily study reminder</h3><label class="check-row"><input id="reminderEnabled" type="checkbox"><span>Enable a notification reminder</span></label><label class="settings-field">Reminder time<input id="reminderTime" type="time" value="19:00"></label><p class="helper" id="notificationSupport"></p><p class="privacy-note" id="reminderStatus" aria-live="polite">Reminder is turned off.</p><p class="helper">Reminder notifications are checked while Study Master is open. They are not guaranteed when the browser/app is closed or the device restricts background activity.</p></div>
+        <div class="panel"><p class="eyebrow">APP STATUS</p><h3>Installation and offline status</h3><p class="helper">Check whether the app is running in a secure context and whether its offline service worker is registered.</p><button class="primary-btn" id="checkAppStatus" type="button">Check app status</button><p class="privacy-note" id="appStatus" aria-live="polite">Status has not been checked yet.</p></div>
+        <div class="panel"><p class="eyebrow">STORAGE & MAINTENANCE</p><h3>Device storage and app updates</h3><p class="helper">Check browser storage usage, request protection from automatic storage cleanup, and refresh the app's offline files. This does not erase your notes, tests, PDFs or videos.</p><div class="maintenance-grid"><div class="maintenance-stat"><span>Storage used</span><strong id="storageUsedValue">Checking…</strong><small id="storageQuotaValue">Checking available quota…</small></div><div class="maintenance-stat"><span>Storage protection</span><strong id="storagePersistValue">Not checked</strong><small>Browser support varies by device.</small></div></div><div class="maintenance-actions"><button class="primary-btn" id="refreshStorage" type="button">Refresh storage details</button><button class="small-btn" id="protectStorageBtn" type="button">Request storage protection</button><button class="small-btn" id="refreshAppBtn" type="button">Check for app update</button></div><p class="privacy-note" id="maintenanceStatus" aria-live="polite">Storage details have not been checked.</p></div>
+        <div class="panel"><p class="eyebrow">PREFERENCES</p><h3>Reset app preferences</h3><p class="helper">Resets only the theme and reminder settings. Your notes, PDFs, videos, timetable and test records are kept.</p><button class="small-btn" id="resetPreferences" type="button">Reset preferences</button></div>
+      </section>
+      <footer class="footer">STUDY MASTER <span>•</span> Built for focused learning</footer>
+    </main>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
+    <button class="active" data-page="home"><span>⌂</span><small>Home</small></button><button data-page="lectures"><span>▶</span><small>Lectures</small></button><button data-page="timetable"><span>▦</span><small>Plan</small></button><button data-page="notes"><span>▤</span><small>Notes</small></button><button data-page="tests"><span>✓</span><small>Revise</small></button><button data-page="progress"><span>◷</span><small>Progress</small></button><button data-page="settings"><span>⚙</span><small>Settings</small></button>
+  </nav>
+  <script src="video-library.js"></script>
+  <script src="study-toolkit.js"></script>
+  <script src="test-engine.js"></script>
+  <script src="analytics.js"></script>
+  <script src="phase6.js"></script>
+  <script src="phase7.js"></script>
+  <script src="phase8.js"></script>
+  <script src="backup.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

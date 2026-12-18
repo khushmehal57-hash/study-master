@@ -1,0 +1,45 @@
+// Study Master Phase 2: user-owned / authorised local video library.
+// Files are stored as Blobs in IndexedDB; playback never uploads them to a server.
+const VideoLibrary = (() => {
+  const DB_NAME = "StudyMasterMediaDB", STORE = "videos", DB_VERSION = 1;
+  let dbPromise;
+  const openDB = () => dbPromise || (dbPromise = new Promise((resolve,reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => { const db=req.result; if(!db.objectStoreNames.contains(STORE)){const s=db.createObjectStore(STORE,{keyPath:"id"});s.createIndex("addedAt","addedAt")} };
+    req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+  }));
+  async function tx(mode, action){const db=await openDB();return new Promise((resolve,reject)=>{const t=db.transaction(STORE,mode),s=t.objectStore(STORE);let result;try{result=action(s)}catch(e){reject(e);return}t.oncomplete=()=>resolve(result?.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error("Storage transaction aborted"))})}
+  const all=async()=>{const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>b.addedAt-a.addedAt));r.onerror=()=>reject(r.error)})};
+  const put=record=>tx("readwrite",s=>s.put(record));
+  const remove=id=>tx("readwrite",s=>s.delete(id));
+  const get=async id=>{const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).get(id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})};
+  async function updateProgress(id,position){const v=await get(id);if(v){v.position=position;v.updatedAt=Date.now();await put(v)}}
+  async function usage(){if(navigator.storage?.estimate){const x=await navigator.storage.estimate();return {used:x.usage||0,quota:x.quota||0}}return null}
+  async function persist(){return navigator.storage?.persist?navigator.storage.persist():false}
+  return {all,put,remove,get,updateProgress,usage,persist};
+})();
+
+let activeLocalUrl=null, activeLocalId=null, progressSaveTimer=null;
+const byId=id=>document.getElementById(id);
+const fmtBytes=n=>{if(!n)return "0 B";const u=["B","KB","MB","GB"];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return `${n.toFixed(i?1:0)} ${u[i]}`};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function formatTime(sec){if(!Number.isFinite(sec))return "0:00";const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=Math.floor(sec%60);return h?`${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`:`${m}:${String(s).padStart(2,"0")}`}
+async function renderOffline(){const list=await VideoLibrary.all();byId("offlineCount").textContent=`${list.length} video${list.length===1?"":"s"}`;const node=byId("offlineList");node.className="item-list"+(list.length?"":" empty-state");node.innerHTML=list.length?list.map(v=>`<div class="item-row"><div class="video-meta"><strong>${esc(v.name)}</strong><small>${fmtBytes(v.size)} · Added ${new Date(v.addedAt).toLocaleDateString()} · ${v.duration?formatTime(v.duration):"Duration unknown"}</small><div class="video-progress"><span style="width:${v.duration?Math.min(100,(v.position||0)/v.duration*100):0}%"></span></div></div><div class="video-actions"><button class="small-btn" data-play-local="${v.id}">Play</button><button class="small-btn" data-delete-local="${v.id}">Delete</button></div></div>`).join(""):"No personal videos imported yet.";const u=await VideoLibrary.usage();byId("storageUsage").textContent=u?`${fmtBytes(u.used)} used of ${fmtBytes(u.quota)} browser storage` : "Browser storage estimate unavailable";}
+async function refreshMedia(){try{await renderOffline()}catch(e){console.error(e);byId("offlineList").textContent="Could not open local media storage in this browser."}}
+async function addFiles(files){for(const file of files){if(!file.type.startsWith("video/")){continue}const id=crypto.randomUUID();const record={id,name:file.name,size:file.size,type:file.type,blob:file,addedAt:Date.now(),position:0,duration:0};try{await VideoLibrary.put(record)}catch(err){alert(`Could not save ${file.name}. Your browser may be out of storage. Try a smaller file or free device space.`);break}}await refreshMedia()}
+async function playLocal(id){const v=await VideoLibrary.get(id);if(!v)return;closeLocal();activeLocalId=id;activeLocalUrl=URL.createObjectURL(v.blob);const panel=byId("localPlayerPanel"),player=byId("localVideoPlayer");byId("localNowTitle").textContent=v.name;panel.hidden=false;player.src=activeLocalUrl;player.playbackRate=Number(byId("playbackSpeed").value||1);player.onloadedmetadata=()=>{if(v.position>0&&v.duration&&v.position<v.duration-2){player.currentTime=v.position;byId("resumeLabel").textContent=`Resumed at ${formatTime(v.position)}.`}else{byId("resumeLabel").textContent="Playback position is saved on this device."}};player.play().catch(()=>{});panel.scrollIntoView({behavior:"smooth",block:"start"})}
+function closeLocal(){const player=byId("localVideoPlayer");if(player){player.pause();player.removeAttribute("src");player.load()}if(activeLocalUrl)URL.revokeObjectURL(activeLocalUrl);activeLocalUrl=null;activeLocalId=null;byId("localPlayerPanel").hidden=true}
+function extractYouTube(url){try{const u=new URL(url);const host=u.hostname.replace(/^www\./,"");if(host==="youtu.be"){const id=u.pathname.slice(1);return id?{type:"video",id}:null}if(["youtube.com","m.youtube.com","music.youtube.com"].includes(host)){const list=u.searchParams.get("list");if(list)return {type:"playlist",id:list};const v=u.searchParams.get("v");if(v)return {type:"video",id:v};const m=u.pathname.match(/^\/(?:embed|shorts)\/([^/?]+)/);if(m)return {type:"video",id:m[1]}}return null}catch{return null}}
+function youtubeEmbed(url){const parsed=extractYouTube(url);if(!parsed)return null;return parsed.type==="playlist"?`https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(parsed.id)}`:`https://www.youtube-nocookie.com/embed/${encodeURIComponent(parsed.id)}`}
+function openYoutube(id){const item=(window.studyMasterData?.lectures||[]).find(x=>x.id===id);if(!item)return;const embed=youtubeEmbed(item.url);if(!embed){alert("Please use a valid YouTube video or playlist link.");return}byId("youtubeNowTitle").textContent=item.title;byId("youtubeFrame").src=embed;byId("youtubePlayerPanel").hidden=false;byId("youtubePlayerPanel").scrollIntoView({behavior:"smooth",block:"start"})}
+function closeYoutube(){byId("youtubeFrame").src="about:blank";byId("youtubePlayerPanel").hidden=true}
+document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.playLocal)playLocal(b.dataset.playLocal);if(b.dataset.deleteLocal){if(confirm("Delete this imported video from Study Master? Your original phone file will not be deleted.")){await VideoLibrary.remove(b.dataset.deleteLocal);if(activeLocalId===b.dataset.deleteLocal)closeLocal();await refreshMedia()}}if(b.dataset.playYoutube)openYoutube(b.dataset.playYoutube)});
+byId("localVideoFiles").addEventListener("change",e=>{addFiles([...e.target.files]);e.target.value=""});
+byId("closeLocal").addEventListener("click",closeLocal);byId("closeYoutube").addEventListener("click",closeYoutube);
+byId("playbackSpeed").addEventListener("change",e=>{byId("localVideoPlayer").playbackRate=Number(e.target.value)});
+byId("localVideoPlayer").addEventListener("timeupdate",()=>{if(!activeLocalId)return;clearTimeout(progressSaveTimer);const id=activeLocalId,pos=byId("localVideoPlayer").currentTime;progressSaveTimer=setTimeout(()=>VideoLibrary.updateProgress(id,pos).then(refreshOfflineProgress),900)});
+byId("localVideoPlayer").addEventListener("loadedmetadata",async()=>{if(!activeLocalId)return;const v=await VideoLibrary.get(activeLocalId);if(v){v.duration=byId("localVideoPlayer").duration||0;await VideoLibrary.put(v);refreshMedia()}});
+async function refreshOfflineProgress(){const list=await VideoLibrary.all();const node=byId("offlineList");list.forEach(v=>{const row=[...node.querySelectorAll(".item-row")].find(r=>r.querySelector(`[data-play-local="${v.id}"]`));if(row){const bar=row.querySelector(".video-progress span");if(bar)bar.style.width=v.duration?`${Math.min(100,(v.position||0)/v.duration*100)}%`:"0%"}})}
+byId("requestStorage").addEventListener("click",async()=>{const ok=await VideoLibrary.persist();alert(ok?"The browser granted persistent storage protection.":"Persistent storage was not granted. Keep your original video files and export/backup them separately.");refreshMedia()});
+document.querySelectorAll("[data-vtab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-vtab]").forEach(x=>x.classList.toggle("active",x===b));byId("youtubePanel").classList.toggle("active",b.dataset.vtab==="youtube");byId("offlinePanel").classList.toggle("active",b.dataset.vtab==="offline")}));
+window.studyMasterIsValidYouTube=url=>!!youtubeEmbed(url);window.renderOfflineVideos=refreshMedia;window.openYouTubeLecture=openYoutube;window.studyMasterData=window.studyMasterData||{};refreshMedia();
